@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import "./Title.css";
 
 const DEFAULT_TITLE = "Pixel Fire";
@@ -19,55 +19,94 @@ function saveToUrl(title) {
   window.history.replaceState(null, "", url.toString());
 }
 
-export default function Title() {
-  const [title, setTitle] = useState(titleFromUrl);
-  const heading = useRef(null);
-  const text = useRef(null);
-
-  // Size the title to fill the width, without getting too tall
-  useLayoutEffect(() => {
-    const fit = () => {
-      if (!heading.current) {
-        return;
-      }
-      heading.current.style.fontSize = "100px";
-      const widthPerPixel = text.current.offsetWidth / 100 || 1;
-      const size = Math.min((window.innerWidth * 0.9) / widthPerPixel, window.innerHeight * 0.3);
-      heading.current.style.fontSize = `${size}px`;
-    };
-
-    fit();
-    window.addEventListener("resize", fit);
-    if (document.fonts) {
-      Promise.all([document.fonts.load("1em AmazDooMLeft"), document.fonts.load("1em AmazDooMRight")]).then(fit, fit);
-    }
-    return () => window.removeEventListener("resize", fit);
-  }, [title]);
-
-  useEffect(() => {
-    document.title = title || DEFAULT_TITLE;
-  }, [title]);
-
-  // The font comes as mirrored halves, so the title tapers to the middle
+// The font comes as mirrored halves, so the title tapers to the middle
+function showTitle(element, title) {
   const letters = Array.from(title);
   const middle = Math.ceil(letters.length / 2);
+  element.textContent = letters.slice(0, middle).join("");
+  if (letters.length > 1) {
+    const right = document.createElement("span");
+    right.className = "right";
+    right.textContent = letters.slice(middle).join("");
+    element.appendChild(right);
+  }
+  document.title = title || DEFAULT_TITLE;
+}
+
+function readTitle(element) {
+  return element.textContent.replace(/\s+/g, " ").trim();
+}
+
+// Size the title to fill the width, without getting too tall
+function fit(element) {
+  const wrapper = element.parentNode;
+  wrapper.style.fontSize = "100px";
+  const widthPerPixel = element.offsetWidth / 100 || 1;
+  const size = Math.min((window.innerWidth * 0.9) / widthPerPixel, window.innerHeight * 0.3);
+  wrapper.style.fontSize = `${size}px`;
+}
+
+// React leaves the contents alone: the browser owns them while you type, and
+// the halves are evened out again on leaving. Doing that on every key would
+// break typing on phone keyboards.
+export default function Title() {
+  const text = useRef(null);
+
+  useLayoutEffect(() => {
+    const element = text.current;
+    let mounted = true;
+    const refit = () => mounted && fit(element);
+
+    try {
+      element.contentEditable = "plaintext-only";
+    } catch (error) {
+      element.contentEditable = "true"; // older Firefox
+    }
+    showTitle(element, titleFromUrl());
+    refit();
+
+    window.addEventListener("resize", refit);
+    if (document.fonts) {
+      Promise.all([document.fonts.load("1em AmazDooMLeft"), document.fonts.load("1em AmazDooMRight")]).then(refit, refit);
+    }
+    return () => {
+      mounted = false;
+      window.removeEventListener("resize", refit);
+    };
+  }, []);
+
+  const finish = () => {
+    const title = readTitle(text.current);
+    showTitle(text.current, title);
+    fit(text.current);
+    saveToUrl(title);
+  };
+
+  const onKeyDown = event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.target.blur();
+    }
+  };
+
+  const onPaste = event => {
+    event.preventDefault();
+    document.execCommand("insertText", false, event.clipboardData.getData("text/plain").replace(/\s+/g, " "));
+  };
 
   return (
-    <h1 className="title" ref={heading}>
-      <input
+    <div className="title">
+      <div
+        className="title-text"
+        ref={text}
+        role="textbox"
         aria-label="Title"
-        value={title}
-        maxLength={40}
         spellCheck={false}
-        autoComplete="off"
-        onChange={event => setTitle(event.target.value)}
-        onBlur={() => saveToUrl(title)}
-        onKeyDown={event => event.key === "Enter" && event.target.blur()}
+        onInput={() => fit(text.current)}
+        onBlur={finish}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
       />
-      <span className="title-text" ref={text} aria-hidden="true">
-        <span>{letters.slice(0, middle).join("")}</span>
-        <span>{letters.slice(middle).join("")}</span>
-      </span>
-    </h1>
+    </div>
   );
 }
