@@ -8,6 +8,7 @@ class App extends Component {
 
     this.state = {
       pixelSize: 10,
+      pixelSizeText: "10",
       height: 500,
       width: 150,
     };
@@ -69,10 +70,7 @@ class App extends Component {
   }
 
   updateWindowDimensions() {
-	const { pixelsPerRow } = this.state;
-    this.setState(
-      { width: window.innerWidth, height: window.innerHeight, pixelSize: Math.ceil(window.innerWidth / pixelsPerRow) }
-    );
+    this.setState({ width: window.innerWidth, height: window.innerHeight });
   }
 
   componentWillUnmount() {
@@ -102,25 +100,32 @@ class App extends Component {
   }
 
   getPixelSize() {
-    const { pixelSize } = this.state;
-    return Math.max(1, pixelSize) || 10;
+    return this.state.pixelSize;
   }
 
   changePixelSize(event) {
-	const pixelSize = parseInt(event.target.value);
-	if (pixelSize) {
-		this.setState({pixelSize});
-	}
+    // Keep the text as typed, so the box can be cleared and retyped
+    const pixelSizeText = event.target.value;
+    const pixelSize = parseInt(pixelSizeText, 10);
+    this.setState({ pixelSizeText });
+    if (pixelSize >= 1) {
+      this.setState({ pixelSize: Math.min(pixelSize, 100) });
+    }
+  }
+
+  // On leaving the box, show the size actually in use
+  finishPixelSize() {
+    this.setState(({ pixelSize }) => ({ pixelSizeText: String(pixelSize) }));
   }
 
   render() {
-    const { width, height, pixelSize } = this.state;
+    const { width, height, pixelSizeText } = this.state;
 
     return (
       <div>
 		<div className="controls">
 			<label for="pixelsize">Pixel Size</label>
-			<input id="pixelsize" type="number" min="1" max="100" value={pixelSize || 10} onChange={(e) => this.changePixelSize(e)} />
+			<input id="pixelsize" type="number" min="1" max="100" value={pixelSizeText} onChange={(e) => this.changePixelSize(e)} onBlur={() => this.finishPixelSize()} />
 		</div>
         <div className="canvasWrapper">
           <canvas ref="canvas" width={width} height={height} />
