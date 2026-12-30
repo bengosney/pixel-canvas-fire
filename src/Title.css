@@ -1,0 +1,44 @@
+@font-face {
+  font-family: "AmazDooMLeft";
+  src: url("./fonts/AmazDooMLeft.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "AmazDooMRight";
+  src: url("./fonts/AmazDooMRight.ttf") format("truetype");
+}
+
+.title {
+  position: fixed;
+  top: 16vh;
+  left: 0;
+  width: 100%;
+  line-height: 1.3;
+  text-align: center;
+  filter: drop-shadow(0 0 0.02em #000) drop-shadow(0 0.03em 0.05em #000);
+  /* Only the text itself should catch clicks */
+  pointer-events: none;
+}
+
+.title-text {
+  display: inline-block;
+  min-width: 2em;
+  min-height: 1.3em;
+  font-family: "AmazDooMLeft", fantasy;
+  white-space: pre;
+  color: transparent;
+  caret-color: #fff;
+  background: linear-gradient(#f4f8fb 20%, #8fa6ba 48%, #41566a 52%, #b9cad8 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  cursor: text;
+  pointer-events: auto;
+}
+
+.title-text:focus {
+  outline: 2px dashed rgba(223, 233, 241, 0.6);
+}
+
+.title-text .right {
+  font-family: "AmazDooMRight", fantasy;
+}

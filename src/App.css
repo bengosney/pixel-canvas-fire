@@ -54,9 +54,22 @@ canvas {
   position: fixed;
   top: 1em;
   right: 1em;
+  z-index: 1;
+  text-align: right;
 }
 
 label {
   color: wheat;
   padding-right: 0.5em;
+}
+
+.controls small {
+  display: block;
+  margin-top: 0.5em;
+  color: #a89880;
+  font-size: 12px;
+}
+
+.controls a {
+  color: inherit;
 }

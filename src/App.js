@@ -1,6 +1,7 @@
 import React, { Component } from "react";
 import "./App.css";
 import createFireRenderer from "./fireRenderer";
+import Title from "./Title";
 
 class App extends Component {
   constructor(props) {
@@ -126,10 +127,12 @@ class App extends Component {
 		<div className="controls">
 			<label for="pixelsize">Pixel Size</label>
 			<input id="pixelsize" type="number" min="1" max="100" value={pixelSizeText} onChange={(e) => this.changePixelSize(e)} onBlur={() => this.finishPixelSize()} />
+			<small>Font: <a href="https://www.dafont.com/amazdoom.font">AmazDooM</a> by Amazingmax, <a href="https://creativecommons.org/licenses/by-nc/3.0/">CC BY-NC 3.0</a></small>
 		</div>
         <div className="canvasWrapper">
           <canvas ref="canvas" width={width} height={height} />
         </div>
+        <Title />
       </div>
     );
   }
