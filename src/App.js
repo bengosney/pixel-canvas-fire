@@ -1,5 +1,6 @@
 import React, { Component } from "react";
 import "./App.css";
+import createFireRenderer from "./fireRenderer";
 
 class App extends Component {
   constructor(props) {
@@ -11,10 +12,7 @@ class App extends Component {
       width: 150,
     };
 
-    this.drawing = false;
-    this.fireState = [];
-
-    this.ctx = null;
+    this.renderer = null;
 
     this.pallet = [
       "#070707",
@@ -54,29 +52,16 @@ class App extends Component {
       "#EFEFC7",
       "#FFFFFF",
     ];
-    this.max = this.pallet.length - 1;
 
     this.updateWindowDimensions = this.updateWindowDimensions.bind(this);
   }
 
-  emptyFireState() {
-    const width = this.getWidth();
-    const height = this.getHeight();
-
-	console.log('height', height);
-    const state = Array(height)
-      .fill()
-      .map(() => Array(width).fill(0));
-    state[0] = Array(width).fill(this.max);
-
-    return state;
-  }
-
   componentDidMount() {
-    const canvas = this.refs.canvas;
-    this.ctx = canvas.getContext("2d");
-
-    this.fireState = this.emptyFireState();
+    this.renderer = createFireRenderer(this.refs.canvas, this.pallet);
+    if (!this.renderer) {
+      console.error("This demo needs WebGL2");
+      return;
+    }
 
     this.rAF = requestAnimationFrame(() => this.updateAnimationState());
     this.updateWindowDimensions();
@@ -86,24 +71,22 @@ class App extends Component {
   updateWindowDimensions() {
 	const { pixelsPerRow } = this.state;
     this.setState(
-      { width: window.innerWidth, height: window.innerHeight, pixelSize: Math.ceil(window.innerWidth / pixelsPerRow) },
-      () => (this.fireState = this.emptyFireState())
+      { width: window.innerWidth, height: window.innerHeight, pixelSize: Math.ceil(window.innerWidth / pixelsPerRow) }
     );
   }
 
   componentWillUnmount() {
     cancelAnimationFrame(this.rAF);
     window.removeEventListener("resize", this.updateWindowDimensions);
+    if (this.renderer) {
+      this.renderer.destroy();
+    }
   }
 
   updateAnimationState() {
-    this.updateFire();
+    this.renderer.render(this.getWidth(), this.getHeight(), this.getPixelSize());
 
     this.rAF = requestAnimationFrame(() => this.updateAnimationState());
-  }
-
-  resetFire() {
-    this.fireState = this.emptyFireState();
   }
 
   getWidth() {
@@ -123,70 +106,10 @@ class App extends Component {
     return Math.max(1, pixelSize) || 10;
   }
 
-  updateFire() {
-    const width = this.getWidth();
-    const height = this.getHeight();
-
-    const newState = this.emptyFireState();
-
-    for (let x = 0; x < width; x++) {
-      for (let y = 0; y < height - 1; y++) {
-        const mod = Math.round(Math.random() * 3.0) & 3;
-        const wave = 0;
-
-        const ay = y;
-        const ax = Math.min(x + wave, width);
-
-        const ny = Math.max(y + 1, 0);
-        const nx = Math.min(Math.max(x, 0), width);
-
-        try {
-          const pixel = this.fireState[ay][ax];
-          newState[ny][nx] = Math.max(0, pixel - (mod & 1));
-        } catch (error) {
-          //
-        }
-      }
-    }
-
-    this.fireState = newState;
-
-    this.drawFire();
-  }
-
-  drawFire() {
-    const width = this.getWidth();
-    const height = this.getHeight();
-    const pixelSize = this.getPixelSize();
-    const { ctx } = this;
-
-    ctx.fillStyle = this.pallet[0];
-    ctx.fillRect(0, 0, width * pixelSize, height * pixelSize);
-
-    for (let x = 0; x < width; x++) {
-      for (let y = 0; y < height; y++) {
-        const ay = height - y - 1;
-        const ax = x;
-
-        try {
-          if (this.fireState[ay][ax] !== 0) {
-            const idx = this.fireState[ay][ax] || 0;
-            ctx.fillStyle = this.pallet[idx];
-            ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
-          }
-        } catch (e) {
-          //
-        }
-      }
-    }
-  }
-
   changePixelSize(event) {
 	const pixelSize = parseInt(event.target.value);
 	if (pixelSize) {
-		console.log('set pixelSize', pixelSize);
 		this.setState({pixelSize});
-		this.resetFire();
 	}
   }
 
